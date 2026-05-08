@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Box</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#faf7f2; --surface:#fff; --border:#e8e2d9; --text:#1a1714; --muted:#a09890; --accent:#e8472a; --accent2:#c93a20; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  .screen { display:none; min-height:100vh; flex-direction:column; align-items:center; justify-content:center; padding:40px 24px; text-align:center; }
+  .screen.active { display:flex; }
+
+  .tag { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.4em; color:var(--muted); text-transform:uppercase; margin-bottom:16px; opacity:0; animation:fu 0.5s ease 0.3s forwards; }
+  .big-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(60px,14vw,130px); line-height:0.88; margin-bottom:24px; opacity:0; animation:fu 0.6s ease 0.5s forwards; }
+  .big-title em { color:var(--accent); font-style:normal; display:block; }
+  .cta { background:var(--accent); color:#fff; border:none; padding:16px 48px; font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:0.08em; cursor:pointer; clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%); transition:background 0.2s,transform 0.2s; opacity:0; animation:fu 0.5s ease 0.9s forwards; }
+  .cta:hover { background:var(--accent2); transform:scale(1.03); }
+
+  .dots { display:flex; gap:6px; margin-bottom:28px; }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--border); transition:background 0.3s; }
+  .dot.on { background:var(--accent); }
+  .step-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(38px,8vw,72px); margin-bottom:6px; line-height:1; }
+  .step-sub { font-size:14px; color:var(--muted); margin-bottom:32px; font-weight:300; }
+
+  .cat-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; width:100%; max-width:380px; }
+  .cat-card { background:var(--surface); border:1px solid var(--border); padding:28px 16px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:10px; transition:all 0.18s; position:relative; overflow:hidden; }
+  .cat-card::before { content:''; position:absolute; inset:0; background:var(--accent); transform:scaleY(0); transform-origin:bottom; transition:transform 0.22s ease; z-index:0; }
+  .cat-card:hover { border-color:var(--accent); }
+  .cat-card:hover::before { transform:scaleY(1); }
+  .cat-emoji { font-size:36px; position:relative; z-index:1; transition:transform 0.2s; }
+  .cat-card:hover .cat-emoji { transform:scale(1.15); }
+  .cat-name { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:0.06em; color:var(--text); position:relative; z-index:1; transition:color 0.18s; }
+  .cat-card:hover .cat-name { color:#fff; }
+
+  .prod-grid { display:flex; flex-direction:column; gap:10px; width:100%; max-width:420px; }
+  .prod-card { background:var(--surface); border:1px solid var(--border); padding:16px 20px; cursor:pointer; display:flex; align-items:center; gap:16px; transition:all 0.18s; position:relative; overflow:hidden; text-align:left; }
+  .prod-card::before { content:''; position:absolute; inset:0; background:var(--text); transform:translateX(-100%); transition:transform 0.25s ease; z-index:0; }
+  .prod-card:hover { border-color:var(--text); }
+  .prod-card:hover::before { transform:translateX(0); }
+  .prod-emoji { font-size:28px; flex-shrink:0; position:relative; z-index:1; }
+  .prod-info { position:relative; z-index:1; flex:1; }
+  .prod-name { font-weight:500; font-size:15px; color:var(--text); transition:color 0.2s; line-height:1.2; }
+  .prod-tag { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.25em; color:var(--muted); text-transform:uppercase; margin-top:3px; transition:color 0.2s; }
+  .prod-card:hover .prod-name,.prod-card:hover .prod-arrow { color:#fff; }
+  .prod-card:hover .prod-tag { color:rgba(255,255,255,0.5); }
+  .prod-arrow { font-size:18px; color:var(--muted); position:relative; z-index:1; transition:color 0.2s,transform 0.2s; }
+  .prod-card:hover .prod-arrow { transform:translateX(4px); }
+
+  #s-box { justify-content:flex-start; padding-top:40px; }
+  .box-wrap { width:100%; max-width:400px; display:flex; flex-direction:column; align-items:center; gap:20px; }
+  .box-header { width:100%; display:flex; justify-content:space-between; align-items:baseline; }
+  .box-title-txt { font-family:'Bebas Neue',sans-serif; font-size:42px; }
+  .box-count { font-family:'DM Mono',monospace; font-size:13px; color:var(--accent); letter-spacing:0.1em; }
+
+  .svg-box-wrap { position:relative; width:100%; }
+  #items-overlay { position:absolute; bottom:22px; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; gap:6px; justify-content:center; max-width:240px; z-index:10; pointer-events:none; }
+
+  .add-btn { background:transparent; border:1px solid var(--border); color:var(--muted); padding:13px 0; width:100%; font-family:'DM Mono',monospace; font-size:11px; letter-spacing:0.25em; cursor:pointer; text-transform:uppercase; transition:all 0.2s; }
+  .add-btn:hover { border-color:var(--text); color:var(--text); }
+  .next-btn { background:var(--accent); color:#fff; border:none; padding:18px 24px; width:100%; font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:0.08em; cursor:pointer; clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%); transition:background 0.2s,transform 0.2s; display:flex; align-items:center; justify-content:space-between; }
+  .next-btn:hover { background:var(--accent2); transform:translateY(-2px); }
+  .next-btn:disabled { opacity:0.6; pointer-events:none; }
+
+  #s-sealed { gap:0; }
+  .sealed-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(40px,9vw,80px); line-height:0.9; margin-top:20px; }
+  .go-btn { background:var(--accent); color:#fff; border:none; padding:16px 0; width:100%; max-width:340px; font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:0.08em; cursor:pointer; clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%); transition:background 0.2s; margin-top:24px; }
+  .go-btn:hover { background:var(--accent2); }
+
+  @keyframes fu { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes dropIn { from{opacity:0;transform:translateY(-16px) scale(0.85)} to{opacity:1;transform:translateY(0) scale(1)} }
+  .fe { animation:fu 0.35s ease forwards; }
+
+  .prod-img-wrap { width:48px; height:48px; border-radius:8px; overflow:hidden; flex-shrink:0; position:relative; z-index:1; display:flex; align-items:center; justify-content:center; transition:transform 0.2s; }
+  .prod-card:hover .prod-img-wrap { transform:scale(1.08); }
+
+  .box-svg { filter:drop-shadow(0 14px 28px rgba(0,0,0,0.18)); width:100%; max-width:340px; display:block; margin:0 auto; }
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div class="screen active" id="s-intro">
+  <!-- Open box SVG -->
+  <div style="opacity:0;animation:fu 0.5s ease 0.2s forwards;margin-bottom:16px;">
+    <svg class="box-svg" viewBox="0 0 420 320" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d4884a"/><stop offset="100%" stop-color="#b86828"/></linearGradient>
+        <linearGradient id="gR" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a86020"/><stop offset="100%" stop-color="#8a4a18"/></linearGradient>
+        <linearGradient id="gT" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#e8a840"/><stop offset="100%" stop-color="#c88828"/></linearGradient>
+        <linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#804818"/><stop offset="100%" stop-color="#5a3010"/></linearGradient>
+      </defs>
+      <!-- shadow -->
+      <ellipse cx="212" cy="295" rx="138" ry="13" fill="rgba(0,0,0,0.11)"/>
+      <!-- right face -->
+      <polygon points="302,116 378,78 378,248 302,286" fill="url(#gR)" stroke="#6e4010" stroke-width="1.2"/>
+      <!-- front face -->
+      <polygon points="108,116 302,116 302,286 108,286" fill="url(#gF)" stroke="#6e4010" stroke-width="1.2"/>
+      <!-- crease -->
+      <line x1="205" y1="116" x2="205" y2="286" stroke="rgba(0,0,0,0.05)" stroke-width="0.8"/>
+      <!-- tape front -->
+      <polygon points="188,116 222,116 222,286 188,286" fill="rgba(218,188,100,0.28)"/>
+      <!-- top rim / inner floor -->
+      <polygon points="108,116 302,116 378,78 184,78" fill="url(#gT)" stroke="#6e4010" stroke-width="1.2"/>
+      <!-- inner -->
+      <polygon points="120,124 294,124 368,88 194,88" fill="url(#gI)"/>
+      <polygon points="120,124 294,124 368,88 194,88" fill="rgba(0,0,0,0.20)"/>
+      <!-- FRONT flap -->
+      <polygon points="108,116 302,116 298,50 112,50" fill="#cc8038" stroke="#6e4010" stroke-width="1.2"/>
+      <line x1="108" y1="116" x2="302" y2="116" stroke="rgba(0,0,0,0.16)" stroke-width="1.8"/>
+      <!-- BACK flap -->
+      <polygon points="184,78 378,78 382,14 188,14" fill="#d49040" stroke="#6e4010" stroke-width="1.2"/>
+      <line x1="184" y1="78" x2="378" y2="78" stroke="rgba(0,0,0,0.13)" stroke-width="1.5"/>
+      <!-- LEFT flap -->
+      <polygon points="108,116 184,78 126,34 46,72" fill="#be7030" stroke="#6e4010" stroke-width="1.2"/>
+      <line x1="108" y1="116" x2="184" y2="78" stroke="rgba(0,0,0,0.12)" stroke-width="1.5"/>
+      <!-- RIGHT flap -->
+      <polygon points="302,116 378,78 432,94 360,136" fill="#b06828" stroke="#6e4010" stroke-width="1.2"/>
+      <line x1="302" y1="116" x2="378" y2="78" stroke="rgba(0,0,0,0.11)" stroke-width="1.5"/>
+    </svg>
+  </div>
+  <div class="tag">Food Tester Program</div>
+  <h1 class="big-title">Build<br><em>Your Box</em></h1>
+  <button class="cta" onclick="go('s-cat')">Start</button>
+</div>
+
+<!-- CATEGORY -->
+<div class="screen" id="s-cat">
+  <div class="dots"><div class="dot on"></div><div class="dot"></div><div class="dot"></div></div>
+  <div class="step-title">What's<br>Your Vibe?</div>
+  <p class="step-sub">Pick a category</p>
+  <div class="cat-grid">
+    <div class="cat-card" onclick="pickCat('sweets','Sweets')"><span class="cat-emoji">🍫</span><span class="cat-name">Sweets</span></div>
+    <div class="cat-card" onclick="pickCat('snacks','Snacks')"><span class="cat-emoji">🍿</span><span class="cat-name">Snacks</span></div>
+    <div class="cat-card" onclick="pickCat('drinks','Drinks')"><span class="cat-emoji">🍵</span><span class="cat-name">Drinks</span></div>
+    <div class="cat-card" onclick="pickCat('savory','Savory')"><span class="cat-emoji">🌶️</span><span class="cat-name">Savory</span></div>
+  </div>
+</div>
+
+<!-- PRODUCTS -->
+<div class="screen" id="s-prod">
+  <div class="dots"><div class="dot on"></div><div class="dot on"></div><div class="dot"></div></div>
+  <div class="step-title" id="prod-title">Category</div>
+  <p class="step-sub">Pick one</p>
+  <div class="prod-grid" id="prod-grid"></div>
+</div>
+
+<!-- BOX -->
+<div class="screen" id="s-box">
+  <div class="box-wrap">
+    <div class="box-header">
+      <span class="box-title-txt">Your Box</span>
+      <span class="box-count" id="box-count">0 items</span>
+    </div>
+    <div class="svg-box-wrap">
+      <!-- Open box (same SVG, reused) -->
+      <svg id="openBoxSvg" class="box-svg" viewBox="0 0 420 320" xmlns="http://www.w3.org/2000/svg" style="transition:opacity 0.6s,transform 0.6s;">
+        <defs>
+          <linearGradient id="gF2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d4884a"/><stop offset="100%" stop-color="#b86828"/></linearGradient>
+          <linearGradient id="gR2" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a86020"/><stop offset="100%" stop-color="#8a4a18"/></linearGradient>
+          <linearGradient id="gT2" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#e8a840"/><stop offset="100%" stop-color="#c88828"/></linearGradient>
+          <linearGradient id="gI2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#804818"/><stop offset="100%" stop-color="#5a3010"/></linearGradient>
+        </defs>
+        <ellipse cx="212" cy="295" rx="138" ry="13" fill="rgba(0,0,0,0.11)"/>
+        <polygon points="302,116 378,78 378,248 302,286" fill="url(#gR2)" stroke="#6e4010" stroke-width="1.2"/>
+        <polygon points="108,116 302,116 302,286 108,286" fill="url(#gF2)" stroke="#6e4010" stroke-width="1.2"/>
+        <line x1="205" y1="116" x2="205" y2="286" stroke="rgba(0,0,0,0.05)" stroke-width="0.8"/>
+        <polygon points="188,116 222,116 222,286 188,286" fill="rgba(218,188,100,0.28)"/>
+        <polygon points="108,116 302,116 378,78 184,78" fill="url(#gT2)" stroke="#6e4010" stroke-width="1.2"/>
+        <polygon points="120,124 294,124 368,88 194,88" fill="url(#gI2)"/>
+        <polygon points="120,124 294,124 368,88 194,88" fill="rgba(0,0,0,0.20)"/>
+        <polygon points="108,116 302,116 298,50 112,50" fill="#cc8038" stroke="#6e4010" stroke-width="1.2"/>
+        <line x1="108" y1="116" x2="302" y2="116" stroke="rgba(0,0,0,0.16)" stroke-width="1.8"/>
+        <polygon points="184,78 378,78 382,14 188,14" fill="#d49040" stroke="#6e4010" stroke-width="1.2"/>
+        <line x1="184" y1="78" x2="378" y2="78" stroke="rgba(0,0,0,0.13)" stroke-width="1.5"/>
+        <polygon points="108,116 184,78 126,34 46,72" fill="#be7030" stroke="#6e4010" stroke-width="1.2"/>
+        <line x1="108" y1="116" x2="184" y2="78" stroke="rgba(0,0,0,0.12)" stroke-width="1.5"/>
+        <polygon points="302,116 378,78 432,94 360,136" fill="#b06828" stroke="#6e4010" stroke-width="1.2"/>
+        <line x1="302" y1="116" x2="378" y2="78" stroke="rgba(0,0,0,0.11)" stroke-width="1.5"/>
+      </svg>
+      <div id="items-overlay"></div>
+    </div>
+    <button class="add-btn" onclick="go('s-cat')">+ Add More</button>
+    <button class="next-btn" id="nextBtn" onclick="startSeal()"><span>Next</span><span>→</span></button>
+  </div>
+</div>
+
+<!-- SEALED -->
+<div class="screen" id="s-sealed">
+  <!-- Closed sealed box -->
+  <div id="sealBoxDiv" style="width:100%;max-width:340px;opacity:0;transition:opacity 0.6s ease;">
+    <svg class="box-svg" viewBox="0 0 420 280" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gFC" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d4884a"/><stop offset="100%" stop-color="#b86828"/></linearGradient>
+        <linearGradient id="gRC" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a86020"/><stop offset="100%" stop-color="#8a4a18"/></linearGradient>
+        <linearGradient id="gTC" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#e8a840"/><stop offset="100%" stop-color="#c88828"/></linearGradient>
+      </defs>
+      <ellipse cx="212" cy="264" rx="138" ry="12" fill="rgba(0,0,0,0.11)"/>
+      <!-- right face -->
+      <polygon points="302,100 378,64 378,232 302,268" fill="url(#gRC)" stroke="#6e4010" stroke-width="1.2"/>
+      <!-- front face -->
+      <polygon points="108,100 302,100 302,268 108,268" fill="url(#gFC)" stroke="#6e4010" stroke-width="1.2"/>
+      <line x1="205" y1="100" x2="205" y2="268" stroke="rgba(0,0,0,0.05)" stroke-width="0.8"/>
+      <!-- tape front vertical -->
+      <polygon points="188,100 222,100 222,268 188,268" fill="rgba(218,188,100,0.28)"/>
+      <!-- top face CLOSED -->
+      <polygon points="108,100 302,100 378,64 184,64" fill="url(#gTC)" stroke="#6e4010" stroke-width="1.2"/>
+      <!-- TAPE across top — front to back -->
+      <polygon points="196,100 224,100 230,64 202,64" fill="rgba(218,188,75,0.82)" stroke="rgba(175,145,45,0.5)" stroke-width="0.8"/>
+      <!-- tape highlight -->
+      <polygon points="202,100 216,100 221,64 207,64" fill="rgba(240,210,100,0.35)"/>
+    </svg>
+  </div>
+  <div class="sealed-title" id="sealTitle" style="opacity:0;transition:opacity 0.5s ease 0.35s,transform 0.5s ease 0.35s;transform:translateY(10px)">Box<br><span style="color:var(--accent)">Sealed.</span></div>
+  <button class="go-btn" id="sealBtn" style="opacity:0;transition:opacity 0.5s ease 0.6s" onclick="goToSite()">Get Insights on Food & Beverage Marketing →</button>
+</div>
+
+<script>
+const PRODUCTS = {
+  sweets:[
+    {name:'Dubai Chocolate',emoji:'🍫',bg:'#3d1f0a',tag:'Viral · Pistachio'},
+    {name:'Matcha Einspanner',emoji:'🍵',bg:'#1a3020',tag:'Trending · Layered'},
+    {name:'Pistachio Cream',emoji:'🌿',bg:'#2a3a1a',tag:'Trending · Spreadable'},
+  ],
+  snacks:[
+    {name:'Pickle Cotton Candy',emoji:'🍭',bg:'#2a1a3a',tag:'Viral · Unexpected'},
+    {name:'Crispy Rice Bites',emoji:'🍱',bg:'#3a2a0a',tag:'Trending · Crunchy'},
+    {name:'Chili Peanut Crunch',emoji:'🥜',bg:'#3a1a0a',tag:'Spicy · Addictive'},
+  ],
+  drinks:[
+    {name:'Strawberry Matcha',emoji:'🍓',bg:'#3a1a20',tag:'Viral · Layered'},
+    {name:'Sleepy Girl Mocktail',emoji:'🍒',bg:'#2a0a1a',tag:'Trending · Wellness'},
+    {name:'Ceremonial Matcha',emoji:'🍃',bg:'#0a2a1a',tag:'Premium · Clean'},
+  ],
+  savory:[
+    {name:'Honey Chipotle Sauce',emoji:'🍯',bg:'#3a2a0a',tag:'Swicy · Hot'},
+    {name:'Miso Everything Blend',emoji:'🧂',bg:'#1a2a3a',tag:'Umami · Trending'},
+    {name:'Crispy Chili Oil',emoji:'🌶️',bg:'#3a0a0a',tag:'Viral · Textural'},
+  ],
+};
+
+let boxItems = [];
+
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active','fe');
+  setTimeout(() => document.getElementById(id).classList.remove('fe'), 400);
+}
+
+function pickCat(cat, label) {
+  document.getElementById('prod-title').textContent = label;
+  const grid = document.getElementById('prod-grid');
+  grid.innerHTML = '';
+  PRODUCTS[cat].forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'prod-card';
+    card.innerHTML = `<div class="prod-img-wrap" style="background:${p.bg}"><span style="font-size:22px;line-height:1;">${p.emoji}</span></div><div class="prod-info"><div class="prod-name">${p.name}</div><div class="prod-tag">${p.tag}</div></div><span class="prod-arrow">→</span>`;
+    card.onclick = () => addItem(p);
+    grid.appendChild(card);
+  });
+  go('s-prod');
+}
+
+function addItem(p) {
+  boxItems.push(p);
+  go('s-box');
+  setTimeout(renderItems, 60);
+}
+
+function renderItems() {
+  const ov = document.getElementById('items-overlay');
+  ov.innerHTML = '';
+  document.getElementById('box-count').textContent = boxItems.length + (boxItems.length===1?' item':' items');
+  boxItems.forEach((item,i) => {
+    const el = document.createElement('div');
+    el.style.cssText='background:rgba(255,255,255,0.94);border:1px solid #e0d4c0;padding:4px 10px;display:flex;align-items:center;gap:5px;border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,0.08);animation:dropIn 0.4s cubic-bezier(0.34,1.4,0.64,1) both;';
+    el.style.animationDelay=(i*0.06)+'s';
+    el.innerHTML=`<span style="font-size:14px;flex-shrink:0;">${item.emoji}</span><span style="font-size:10px;font-family:'DM Mono',monospace;color:#5a4a30;letter-spacing:0.04em;">${item.name}</span>`;
+    ov.appendChild(el);
+  });
+}
+
+function startSeal() {
+  document.getElementById('nextBtn').disabled = true;
+  document.getElementById('items-overlay').innerHTML = '';
+  const box = document.getElementById('openBoxSvg');
+  box.style.opacity = '0';
+  box.style.transform = 'scale(0.93) translateY(8px)';
+  setTimeout(showSealed, 650);
+}
+
+function showSealed() {
+  go('s-sealed');
+  setTimeout(() => { document.getElementById('sealBoxDiv').style.opacity = '1'; }, 80);
+  setTimeout(() => {
+    const t = document.getElementById('sealTitle');
+    t.style.opacity = '1'; t.style.transform = 'translateY(0)';
+  }, 350);
+  setTimeout(() => { document.getElementById('sealBtn').style.opacity = '1'; }, 600);
+  document.getElementById('nextBtn').disabled = false;
+  // reset box for next round
+  const box = document.getElementById('openBoxSvg');
+  box.style.transition = 'none';
+  box.style.opacity = '1'; box.style.transform = 'none';
+  setTimeout(() => { box.style.transition = 'opacity 0.6s,transform 0.6s'; }, 100);
+}
+
+function goToSite() { alert('Replace with client URL'); }
+</script>
+</body>
+</html>
